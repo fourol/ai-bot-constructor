@@ -2274,18 +2274,25 @@
       cursor: grab;
       border: 1px solid rgba(0, 0, 0, 0.16);
       box-shadow: 0 2px 0 rgba(0, 0, 0, 0.14);
-      transition: transform 0.1s, filter 0.12s;
+      transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
       user-select: none;
     }
 
     .cb-pal-btn:hover {
-      transform: translateY(-1px);
-      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+      filter: brightness(1.08);
     }
 
     .cb-pal-btn:active {
       cursor: grabbing;
-      transform: translateY(1px);
+      transform: scale(0.95) translateY(0);
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+    }
+
+    .cb-pal-btn.cb-pal-dragging {
+      opacity: 0.5;
+      transform: scale(0.94);
       box-shadow: none;
     }
 
@@ -2473,11 +2480,103 @@
       position: relative;
       margin-top: -1px;
       border-radius: 4px;
-      transition: transform 0.1s;
+      transition: transform 0.15s cubic-bezier(0.2, 0, 0, 1),
+                  margin 0.16s cubic-bezier(0.2, 0, 0, 1),
+                  box-shadow 0.15s ease,
+                  opacity 0.15s ease,
+                  filter 0.15s ease;
     }
 
-    .cb-block.drag-over-top    { box-shadow: 0 -4px 0 0 #0ea5e9, inset 0 3px 0 0 #0ea5e9; z-index: 6; }
-    .cb-block.drag-over-bottom { box-shadow: 0 5px 0 0 #0ea5e9, inset 0 -3px 0 0 #0ea5e9; z-index: 6; }
+    .cb-block:hover {
+      z-index: 3;
+    }
+
+    .cb-block:hover > .cb-block-head {
+      filter: brightness(1.04);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .cb-block.cb-is-dragging {
+      opacity: 0.42;
+      transform: scale(0.985);
+      filter: saturate(0.85);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      outline: 2px dashed #0284c7;
+      outline-offset: 1px;
+      z-index: 20;
+    }
+
+    /* Snap-in Docking Animation */
+    @keyframes cbSnapDock {
+      0% {
+        opacity: 0.5;
+        transform: scale(0.97) translateY(-4px);
+        filter: brightness(1.35) drop-shadow(0 0 8px rgba(14, 165, 233, 0.6));
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.018) translateY(1px);
+        filter: brightness(1.15) drop-shadow(0 0 4px rgba(14, 165, 233, 0.35));
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        filter: brightness(1) drop-shadow(none);
+      }
+    }
+
+    .cb-block.cb-just-added {
+      animation: cbSnapDock 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.25) forwards;
+      z-index: 15;
+    }
+
+    @keyframes cbPulseGradient {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    /* Insertion Indicator Lines with Glowing Pulse */
+    .cb-block.drag-over-top {
+      margin-top: 10px !important;
+      z-index: 12;
+    }
+
+    .cb-block.drag-over-top::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: 6px;
+      right: 6px;
+      height: 4px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #38bdf8);
+      background-size: 200% 100%;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.95), 0 0 3px #0284c7;
+      animation: cbPulseGradient 1.2s infinite linear;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .cb-block.drag-over-bottom {
+      margin-bottom: 10px !important;
+      z-index: 12;
+    }
+
+    .cb-block.drag-over-bottom::after {
+      content: "";
+      position: absolute;
+      bottom: -7px;
+      left: 6px;
+      right: 6px;
+      height: 4px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #38bdf8);
+      background-size: 200% 100%;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.95), 0 0 3px #0284c7;
+      animation: cbPulseGradient 1.2s infinite linear;
+      z-index: 25;
+      pointer-events: none;
+    }
 
     .cb-block-head {
       position: relative;
@@ -2601,10 +2700,19 @@
       user-select: none;
       letter-spacing: -1px;
       text-shadow: none;
+      transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
     }
 
-    .cb-grip:hover { background: rgba(0, 0, 0, 0.28); color: #ffffff; }
-    .cb-grip:active { cursor: grabbing; }
+    .cb-grip:hover {
+      background: rgba(0, 0, 0, 0.32);
+      color: #ffffff;
+      transform: scale(1.08);
+    }
+
+    .cb-grip:active {
+      cursor: grabbing;
+      transform: scale(0.95);
+    }
 
     /* White Oval Inputs & Darker Tinted Pill Dropdowns */
     .cb-input {
@@ -2750,10 +2858,24 @@
       padding: 2px 7px;
       text-shadow: none;
       cursor: pointer;
+      transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
     }
 
-    .cb-ctrl-btn:hover { background: rgba(0, 0, 0, 0.32); border-color: #ffffff; }
-    .cb-ctrl-btn.del:hover { background: #dc2626; border-color: #ffffff; }
+    .cb-ctrl-btn:hover {
+      transform: scale(1.12);
+      background: rgba(0, 0, 0, 0.36);
+      border-color: #ffffff;
+    }
+
+    .cb-ctrl-btn:active {
+      transform: scale(0.92);
+    }
+
+    .cb-ctrl-btn.del:hover {
+      background: #dc2626;
+      border-color: #ffffff;
+      transform: scale(1.16);
+    }
 
     .cb-empty-slot {
       margin: 7px 6px 6px 0;
@@ -2765,6 +2887,7 @@
       background: rgba(255, 255, 255, 0.72);
       text-align: center;
       cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
     }
 
     .cb-c-wrap > .cb-empty-slot {
@@ -2781,6 +2904,27 @@
       border-color: var(--wire-char);
       color: var(--text);
       background: var(--tour-tip-bg);
+      transform: translateY(-1px);
+    }
+
+    /* Active Drag Global Feedback for Drop Targets */
+    body.cb-drag-active .cb-empty-slot {
+      border: 1.5px dashed #0ea5e9;
+      background: rgba(14, 165, 233, 0.08);
+      animation: cbEmptySlotPulse 1.3s infinite alternate ease-in-out;
+    }
+
+    body.cb-drag-active .cb-empty-slot:hover,
+    .cb-empty-slot.drag-over-inside {
+      border-color: #0284c7 !important;
+      background: rgba(14, 165, 233, 0.18) !important;
+      transform: scale(1.015);
+      box-shadow: 0 0 10px rgba(14, 165, 233, 0.3);
+    }
+
+    @keyframes cbEmptySlotPulse {
+      0% { transform: scale(1); border-color: #38bdf8; }
+      100% { transform: scale(1.008); border-color: #0284c7; background: rgba(14, 165, 233, 0.14); }
     }
 
     .cb-sync-warn {
@@ -7365,6 +7509,7 @@
     let codeEditorMode = 'code';
     let blockInsertTarget = { parentId: null, branch: 'root' };
     let cbDragPayload = null;
+    let cbLastSnappedId = null;
     let cbLastFocusedInput = null;
     let cbSeqCounter = 1;
 
@@ -7642,6 +7787,7 @@
       if (type === 'for' || type === 'if') {
         blockInsertTarget = { parentId: newBlock.id, branch: 'children' };
       }
+      cbLastSnappedId = newBlock.id;
       syncBlocksToCode(true, true);
     }
 
@@ -7783,6 +7929,7 @@
       if (newIdx < 0 || newIdx >= loc.list.length) return;
       const [item] = loc.list.splice(loc.index, 1);
       loc.list.splice(newIdx, 0, item);
+      cbLastSnappedId = blockId;
       syncBlocksToCode(true, true);
     }
 
@@ -7796,6 +7943,7 @@
       const [item] = loc.list.splice(loc.index, 1);
       if (!Array.isArray(prev.children)) prev.children = [];
       prev.children.push(item);
+      cbLastSnappedId = blockId;
       syncBlocksToCode(true, true);
     }
 
@@ -7807,6 +7955,7 @@
       if (!parentLoc) return;
       const [item] = loc.list.splice(loc.index, 1);
       parentLoc.list.splice(parentLoc.index + 1, 0, item);
+      cbLastSnappedId = blockId;
       syncBlocksToCode(true, true);
     }
 
@@ -7871,9 +8020,13 @@
         e.dataTransfer.effectAllowed = 'copy';
         e.dataTransfer.setData('text/plain', `palette:${type}`);
       }
+      if (e.currentTarget) e.currentTarget.classList.add('cb-pal-dragging');
+      document.body.classList.add('cb-drag-active');
     }
 
     function onCbPaletteDragEnd() {
+      document.body.classList.remove('cb-drag-active');
+      document.querySelectorAll('.cb-pal-dragging').forEach(n => n.classList.remove('cb-pal-dragging'));
       clearCbDragHighlights();
       cbDragPayload = null;
     }
@@ -7894,11 +8047,18 @@
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', `block:${blockId}`);
       }
+      setTimeout(() => {
+        const el = document.querySelector(`.cb-block[data-block-id="${blockId}"]`);
+        if (el) el.classList.add('cb-is-dragging');
+        document.body.classList.add('cb-drag-active');
+      }, 0);
     }
 
     function onCbBlockDragEnd(blockId) {
       const el = document.querySelector(`.cb-block[data-block-id="${blockId}"]`);
       if (el) el.setAttribute('draggable', 'false');
+      document.body.classList.remove('cb-drag-active');
+      document.querySelectorAll('.cb-is-dragging').forEach(n => n.classList.remove('cb-is-dragging'));
       clearCbDragHighlights();
       cbDragPayload = null;
     }
@@ -7907,7 +8067,7 @@
       document.querySelectorAll('.cb-block.drag-over-top, .cb-block.drag-over-bottom').forEach(el => {
         el.classList.remove('drag-over-top', 'drag-over-bottom');
       });
-      document.querySelectorAll('.cb-c-wrap.drag-over-inside, .cb-list.drag-over-inside, .cb-canvas.drag-over-inside').forEach(el => {
+      document.querySelectorAll('.cb-c-wrap.drag-over-inside, .cb-list.drag-over-inside, .cb-canvas.drag-over-inside, .cb-empty-slot.drag-over-inside').forEach(el => {
         el.classList.remove('drag-over-inside');
       });
     }
@@ -7965,6 +8125,7 @@
       updatedTargetLoc.list.splice(destIdx, 0, movingBlock);
       blockInsertTarget = { parentId: updatedTargetLoc.parentId || null, branch: updatedTargetLoc.parentId ? updatedTargetLoc.branch : 'root' };
       cbDragPayload = null;
+      cbLastSnappedId = movingBlock.id;
       syncBlocksToCode(true, true);
     }
 
@@ -7974,7 +8135,8 @@
       e.preventDefault();
       e.stopPropagation();
       clearCbDragHighlights();
-      e.currentTarget.classList.add('drag-over-inside');
+      const wrap = e.currentTarget.closest('.cb-c-wrap') || e.currentTarget.closest('.cb-list') || e.currentTarget;
+      if (wrap) wrap.classList.add('drag-over-inside');
     }
 
     function onCbBranchDrop(e, parentId, branch) {
@@ -8016,6 +8178,7 @@
       destList.push(movingBlock);
       blockInsertTarget = { parentId: parentId || null, branch: parentId ? branch : 'root' };
       cbDragPayload = null;
+      cbLastSnappedId = movingBlock.id;
       syncBlocksToCode(true, true);
     }
 
@@ -8259,8 +8422,9 @@
           `;
         }
 
+        const isSnapped = (b.id === cbLastSnappedId);
         return `
-          <div class="cb-block cb-${b.type}" data-block-id="${b.id}" draggable="false"
+          <div class="cb-block cb-${b.type} ${isSnapped ? 'cb-just-added' : ''}" data-block-id="${b.id}" draggable="false"
                ondragstart="onCbBlockDragStart(event, '${b.id}')"
                ondragend="onCbBlockDragEnd('${b.id}')"
                ondragover="onCbBlockDragOver(event, '${b.id}')"
@@ -8347,6 +8511,13 @@
       const compiled = compileBlocksToPython(blocks, meta);
       if (preEl) preEl.textContent = compiled;
       updateSyncWarningBanner(blocks, compiled, meta);
+
+      if (cbLastSnappedId) {
+        setTimeout(() => {
+          document.querySelectorAll('.cb-just-added').forEach(el => el.classList.remove('cb-just-added'));
+          cbLastSnappedId = null;
+        }, 450);
+      }
     }
 
     function insertCodeStub() {
