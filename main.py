@@ -1555,14 +1555,14 @@ async def save_task_progress(user_id: str, payload: TaskProgressPayload):
             log_activity(
                 "progress_saved",
                 user_id=clean_uid,
-                detail=f"Уровни {new_counts['levels_done']}/3, Экзамены {new_counts['exams_done']}/3, Код {new_counts['code_done']}/6",
+                detail=f"Уровни {new_counts['levels_done']}/5, Экзамены {new_counts['exams_done']}/3, Код {new_counts['code_done']}/6",
                 meta=new_counts,
             )
     elif new_counts != prev_counts:
         log_activity(
             "progress_saved",
             user_id=clean_uid,
-            detail=f"Уровни {new_counts['levels_done']}/3, Экзамены {new_counts['exams_done']}/3, Код {new_counts['code_done']}/6",
+            detail=f"Уровни {new_counts['levels_done']}/5, Экзамены {new_counts['exams_done']}/3, Код {new_counts['code_done']}/6",
             meta={**new_counts, "prev": prev_counts},
         )
 

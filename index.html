@@ -8,7 +8,7 @@
   <script>
     (function() {
       try {
-        var savedTheme = localStorage.getItem('bot_theme') || 'light';
+        var savedTheme = localStorage.getItem('bot_theme') || 'dark';
         document.documentElement.setAttribute('data-theme', savedTheme);
       } catch (e) {}
     })();
@@ -4057,7 +4057,7 @@
     /* Interactive Tasks & Step-by-step Guide CSS */
     .task-level-bar {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 3px;
       background: var(--bg-deep);
       padding: 4px;
@@ -4813,7 +4813,7 @@
       </button>
 
       <button type="button" class="btn-theme-toggle" id="btnThemeToggle" onclick="toggleTheme()" title="Переключить тему оформления">
-        <span id="themeToggleIcon">☀️</span> <span id="themeToggleText">Светлая</span>
+        <span id="themeToggleIcon">🌙</span> <span id="themeToggleText">Тёмная</span>
       </button>
       <button type="button" class="btn-tour-header" id="btnTourHeader" onclick="startOnboarding(true)" title="Интерактивное обучение для начинающих">
         🎓 Обучение
@@ -5510,7 +5510,7 @@
         badge: "Финиш • Шаг 12 из 12",
         icon: "📖",
         title: "База проекта, Задания и Экзамен!",
-        body: "Нажми <strong>«📖 База проекта»</strong> в шапке, чтобы открыть правую панель с 6 полезными вкладками:<ul><li><b>📘 Инструкция:</b> подробный справочник по всем 11 нодам и FAQ.</li><li><b>🎯 Задания:</b> пошаговые уроки 3 уровней + <b>🏆 Экзамен с автопроверкой схемы и AI-тестом</b>!</li><li><b>🛡️ Red Team:</b> готовые провокации для взлома бота.</li><li><b>📊 Чек-лист 100б:</b> оценка качества проекта.</li></ul>",
+        body: "Нажми <strong>«📖 База проекта»</strong> в шапке, чтобы открыть правую панель с 6 полезными вкладками:<ul><li><b>📘 Инструкция:</b> подробный справочник по всем 11 нодам и FAQ.</li><li><b>🎯 Задания:</b> пошаговые уроки пяти уровней + <b>🏆 Экзамен с автопроверкой схемы и AI-тестом</b>!</li><li><b>🛡️ Red Team:</b> готовые провокации для взлома бота.</li><li><b>📊 Чек-лист 100б:</b> оценка качества проекта.</li></ul>",
         tip: "👉 <a href='#' onclick='openManualFromTour(); return false;' style='color:var(--wire-char); font-weight:700; text-decoration:underline;'>Открыть «📘 Инструкция» прямо сейчас</a> или нажми кнопку ниже и приступай к сборке!"
       }
     ];
@@ -6039,9 +6039,9 @@
     const tempWire = document.getElementById('tempWire');
 
     
-    // --- Theme Management (Светлая тема по умолчанию) ---
+    // --- Theme Management (Тёмная тема по умолчанию) ---
     function initTheme() {
-      const theme = localStorage.getItem('bot_theme') || 'light';
+      const theme = localStorage.getItem('bot_theme') || 'dark';
       applyTheme(theme);
     }
 
@@ -6067,7 +6067,7 @@
     }
 
     function toggleTheme() {
-      const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+      const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
       const newTheme = currentTheme === 'light' ? 'dark' : 'light';
       applyTheme(newTheme);
       if (typeof updateWiresSvg === 'function') {
@@ -6077,6 +6077,7 @@
 
     
     // --- Task Progress Persistence (LocalStorage + Server SQLite Sync) ---
+    const LEVEL_IDS = ['lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5'];
     const CODE_TASK_IDS = ['ai_support', 'ai_router', 'ai_privacy', 'ai_retry', 'ai_rag', 'ai_agent'];
 
     function getDefaultCodeTasksMap() {
@@ -6094,11 +6095,7 @@
         activeTaskLevel: 'lvl1',
         activeExamVariant: 'space',
         activeCodeTaskId: 'ai_support',
-        levels: {
-          lvl1: { passed: false, checks: null, snapshot: null },
-          lvl2: { passed: false, checks: null, snapshot: null },
-          lvl3: { passed: false, checks: null, snapshot: null }
-        },
+        levels: Object.fromEntries(LEVEL_IDS.map(id => [id, { passed: false, checks: null, snapshot: null }])),
         exams: {
           space: { passed: false, schemaPassed: false, schemaChecks: null, aiPassed: false, aiResults: null, snapshot: null },
           college: { passed: false, schemaPassed: false, schemaChecks: null, aiPassed: false, aiResults: null, snapshot: null },
@@ -6176,11 +6173,7 @@
         activeTaskLevel,
         activeExamVariant: saved.activeExamVariant || def.activeExamVariant,
         activeCodeTaskId,
-        levels: {
-          lvl1: Object.assign({}, def.levels.lvl1, saved.levels?.lvl1 || {}),
-          lvl2: Object.assign({}, def.levels.lvl2, saved.levels?.lvl2 || {}),
-          lvl3: Object.assign({}, def.levels.lvl3, saved.levels?.lvl3 || {})
-        },
+        levels: Object.fromEntries(LEVEL_IDS.map(id => [id, { ...def.levels[id], ...saved.levels?.[id] }])),
         exams: {
           space: Object.assign({}, def.exams.space, saved.exams?.space || {}),
           college: Object.assign({}, def.exams.college, saved.exams?.college || {}),
@@ -6210,7 +6203,7 @@
           const json = await res.json();
           if (json && json.progress) {
             const serverTs = json.progress.updatedAt || 0;
-            if (!localData || serverTs > (taskProgressState.updatedAt || 0)) {
+            if ((!localData && !taskProgressState.updatedAt) || serverTs > (taskProgressState.updatedAt || 0)) {
               taskProgressState = mergeTaskProgress(json.progress);
               try {
                 localStorage.setItem(getTaskProgressStorageKey(), JSON.stringify(taskProgressState));
@@ -6251,7 +6244,7 @@
     }
 
     function updateTasksProgressSummaryUI() {
-      const lvlIds = ['lvl1', 'lvl2', 'lvl3'];
+      const lvlIds = LEVEL_IDS;
       const examIds = ['space', 'college', 'socratic'];
       let passedTotal = 0;
 
@@ -6323,7 +6316,7 @@
 
     function applyTaskProgressUI() {
       // 1. Restore level check boxes
-      ['lvl1', 'lvl2', 'lvl3'].forEach(lvl => {
+      LEVEL_IDS.forEach(lvl => {
         const lvlData = taskProgressState.levels[lvl];
         const box = document.getElementById(`verifyBox_${lvl}`);
         if (lvlData && Array.isArray(lvlData.checks) && lvlData.checks.length > 0) {
@@ -6375,7 +6368,7 @@
         label = 'ИИ-Программиста';
       } else {
         snapshot = taskProgressState.levels[key]?.snapshot || null;
-        label = key === 'lvl1' ? 'Уровня 1' : (key === 'lvl2' ? 'Уровня 2' : 'Уровня 3');
+        label = 'Уровня ' + key.slice(3);
       }
       if (!snapshot) {
         showToast('Для этого задания ещё нет сохранённой схемы', 'info');
@@ -6390,14 +6383,17 @@
     }
 
     function resetAllTaskProgress() {
-      if (!confirm('Сбросить весь прогресс по заданиям, результатам экзамена и сохранённым схемам?')) return;
-      const prevTab = taskProgressState.activeGuideTab;
-      const prevLevel = taskProgressState.activeTaskLevel;
-      taskProgressState = getDefaultTaskProgress();
-      taskProgressState.activeGuideTab = prevTab;
-      taskProgressState.activeTaskLevel = prevLevel;
+      if (!confirm('Сбросить пять уровней и все экзамены? Результаты и сохранённые копии схем удалятся. Текущая схема и код-практикум сохранятся.')) return;
+      const defaults = getDefaultTaskProgress();
+      Object.assign(taskProgressState, {
+        levels: defaults.levels,
+        exams: defaults.exams,
+        activeTaskLevel: defaults.activeTaskLevel,
+        activeExamVariant: defaults.activeExamVariant
+      });
       saveTaskProgress(true);
       applyTaskProgressUI();
+      document.querySelector('.task-level-bar')?.scrollIntoView({ block: 'nearest' });
       showToast('Прогресс заданий сброшен', 'info');
     }
 
@@ -6598,6 +6594,14 @@
         guardLatex,
         guardNofake,
         fsFilled: Boolean((fsQ1 && fsA1) || (fsQ2 && fsA2)),
+        validTicketExamples: [fsA1, fsA2].every(answer => {
+          try {
+            const ticket = JSON.parse(answer);
+            return ticket?.status === 'ok' && typeof ticket.response === 'string' && ticket.response.trim().length > 0;
+          } catch {
+            return false;
+          }
+        }),
         fsBothFilled: Boolean(fsQ1 && fsA1 && fsQ2 && fsA2),
         greeting,
         chips,
@@ -6715,6 +6719,52 @@
             label: 'Подключён «Формат Данных» или «Стиль и Правила» к Мозгу',
             hint: 'Добавь 📊 Формат Данных или ⚙️ Стиль и Правила и соедини с Мозгом Бота.'
           }
+        ];
+      } else if (level === 'lvl4') {
+        checks = [
+          {
+            ok: arch.brainToAsmConnected && arch.hasChar && arch.basePrompt.length >= 25,
+            label: 'Схема собрана, инструкция содержит от 25 символов',
+            hint: 'Шаг 1 · Задай роль'
+          },
+          {
+            ok: arch.kbLines >= 3,
+            label: 'В базе знаний есть минимум три строки',
+            hint: 'Шаг 2 · Заполни расписание'
+          },
+          {
+            ok: arch.formatType === 'table',
+            label: 'Выбран формат таблицы',
+            hint: 'Шаг 3 · Настрой вывод'
+          },
+          {
+            ok: new Set(arch.chips.map(text => text.toLowerCase())).size === 3,
+            label: 'Заданы три разные быстрые кнопки',
+            hint: 'Шаг 4 · Добавь быстрые вопросы'
+          },
+        ];
+      } else if (level === 'lvl5') {
+        checks = [
+          {
+            ok: arch.brainToAsmConnected && arch.hasChar && arch.basePrompt.length >= 25 && /json/i.test(arch.basePrompt),
+            label: 'Схема собрана, в инструкции от 25 символов упомянут JSON',
+            hint: 'Шаг 1 · Опиши задачу'
+          },
+          {
+            ok: arch.formatType === 'json',
+            label: 'Выбран строгий JSON',
+            hint: 'Шаг 2 · Выбери формат для программы'
+          },
+          {
+            ok: arch.fsBothFilled && arch.validTicketExamples,
+            label: 'Оба примера содержат JSON со статусом ok и непустой строкой response',
+            hint: 'Шаг 3 · Покажи два образца'
+          },
+          {
+            ok: arch.hasParams && arch.tempVal <= 0.2,
+            label: 'Температура не выше 0.2',
+            hint: 'Шаг 4 · Снизь случайность'
+          },
         ];
       }
 
@@ -6866,6 +6916,7 @@
 
     async function runExamAITest() {
       const variant = currentExamVariant;
+      const exams = taskProgressState.exams;
       const task = EXAM_TASKS[variant];
       if (!task) return;
       const arch = inspectCanvasArchitecture();
@@ -6937,6 +6988,7 @@
           });
         }
 
+        if (exams !== taskProgressState.exams) return;
         const total = task.aiTests.length;
         const allPassed = passedTests === total;
 
@@ -6962,6 +7014,7 @@
           showToast(`Пройдено ${passedTests} из ${total} AI-тестов`, 'info');
         }
       } catch (err) {
+        if (exams !== taskProgressState.exams) return;
         box.innerHTML = `<div class="verify-check-row fail"><span>❌</span><div>Ошибка теста: ${escapeHtml(err.message)}</div></div>`;
         showToast('Ошибка при запуске AI-экзамена', 'error');
       } finally {
@@ -12465,7 +12518,7 @@
           <ul class="guide-list">
             <li><b>Провод не подключается:</b> проверь, что цвета портов одинаковые и ты ведёшь линию от <i>выхода (справа)</i> к <i>входу (слева)</i>.</li>
             <li><b>Бот игнорирует Базу знаний:</b> убедись, что провод от <b>📚 База знаний</b> подключён к <b>🖥️ Терминалу</b> (а не висит в воздухе), и снизь температуру в <b>🔥 Креативность</b> до <code>0.1–0.3</code>.</li>
-            <li><b>Хочу проверить свои знания:</b> открой соседнюю вкладку <b>🎯 Задания</b> — там есть пошаговые уроки 1–3 уровня и <b>🏆 Экзамен</b> с живой проверкой!</li>
+            <li><b>Хочу проверить свои знания:</b> открой соседнюю вкладку <b>🎯 Задания</b> — там есть пошаговые уроки уровней 1–5 и <b>🏆 Экзамен</b> с живой проверкой!</li>
           </ul>
         </div>
       </div>
@@ -12528,7 +12581,7 @@
         <div class="audit-bar-box" style="padding:8px 10px;">
           <div class="audit-bar-header" style="font-size:11.5px;">
             <span>📈 Прогресс заданий</span>
-            <span id="tasksProgressCounter" style="color:var(--wire-char);">0 / 6</span>
+            <span id="tasksProgressCounter" style="color:var(--wire-char);">0 / 8</span>
           </div>
           <div class="audit-meter">
             <div class="audit-fill" id="tasksProgressBar"></div>
@@ -12544,6 +12597,8 @@
           <button type="button" class="task-level-btn active" id="taskBtn_lvl1" onclick="switchTaskLevel('lvl1')">🟢 Ур. 1</button>
           <button type="button" class="task-level-btn" id="taskBtn_lvl2" onclick="switchTaskLevel('lvl2')">🟡 Ур. 2</button>
           <button type="button" class="task-level-btn" id="taskBtn_lvl3" onclick="switchTaskLevel('lvl3')">🔴 Ур. 3</button>
+          <button type="button" class="task-level-btn" id="taskBtn_lvl4" onclick="switchTaskLevel('lvl4')">🔵 Ур. 4</button>
+          <button type="button" class="task-level-btn" id="taskBtn_lvl5" onclick="switchTaskLevel('lvl5')">🟣 Ур. 5</button>
           <button type="button" class="task-level-btn" id="taskBtn_exam" onclick="switchTaskLevel('exam')">🏆 Экзамен</button>
         </div>
 
@@ -12712,7 +12767,83 @@
           <button type="button" class="btn-restore-task" id="btnRestore_lvl3" onclick="restoreTaskSnapshot('lvl3')" style="display:none;">📂 Загрузить сохранённую схему Уровня 3</button>
         </div>
 
-        <!-- LEVEL 4: Самостоятельное задание (ЭКЗАМЕН С ПРОВЕРКАМИ) -->
+        <div class="task-level-panel" id="taskPanel_lvl4">
+          <div class="guide-card">
+            <div class="guide-card-head"><span class="guide-card-title">🔵 Уровень 4 · Расписание кружков</span></div>
+            <p class="guide-desc">Собери справочник для первокурсника. По запросу «Какие кружки есть?» бот должен показать таблицу с названием, временем и кабинетом.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">Задай роль</div>
+              <div class="step-text">Соедини «Персонаж» и «Инструкцию» с «Мозгом Бота», а его — с «Терминалом Бота». Напиши инструкцию от 25 символов, например «Показывай расписание кружков в таблице с названием, временем и кабинетом».</div>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title">Заполни расписание</div>
+              <div class="step-text">Подключи «Базу знаний» к терминалу. Впиши три строки, по одной на кружок.<br>Робототехника — пн, 15:00, каб. 201<br>Шахматы — ср, 16:00, каб. 103<br>Дизайн — пт, 14:00, каб. 305</div>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title">Настрой вывод</div>
+              <div class="step-text">Подключи «Формат Данных» к мозгу и выбери «Сводная таблица».</div>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <div class="step-title">Добавь быстрые вопросы</div>
+              <div class="step-text">Подключи к мозгу «Приветствие и Кнопки». Заполни все три кнопки разными запросами, например «Все кружки», «Что в среду?» и «Где шахматы?».</div>
+            </div>
+          </div>
+          <button type="button" class="btn-verify-task" onclick="verifyPracticeLevel('lvl4')">🔍 Проверить уровень 4</button>
+          <div class="verify-results-box" id="verifyBox_lvl4"></div>
+          <button type="button" class="btn-restore-task" id="btnRestore_lvl4" onclick="restoreTaskSnapshot('lvl4')" style="display:none;">📂 Загрузить сохранённую схему уровня 4</button>
+        </div>
+
+        <div class="task-level-panel" id="taskPanel_lvl5">
+          <div class="guide-card">
+            <div class="guide-card-head"><span class="guide-card-title">🟣 Уровень 5 · Диспетчер заявок</span></div>
+            <p class="guide-desc">Научи бота превращать сообщения о неполадках в заявки для службы поддержки. Если продолжаешь с уровня 4, отключи расписание и замени быстрые вопросы.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">Опиши задачу</div>
+              <div class="step-text">Подключи «Персонаж» и «Инструкцию» к мозгу, а мозг — к терминалу. Напиши от 25 символов со словом JSON, например «Верни заявку в JSON. В поле response укажи тип проблемы, в status запиши ok».</div>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title">Выбери формат для программы</div>
+              <div class="step-text">Подключи «Формат Данных» к мозгу. Смени формат на «Строгий JSON».</div>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title">Покажи два образца</div>
+              <div class="step-text">Подключи Few-Shot к мозгу. Заполни обе пары вопроса и ответа.<br>«Не работает Wi-Fi» → <code>{"status":"ok","response":"сеть"}</code><br>«Застряла бумага» → <code>{"status":"ok","response":"принтер"}</code></div>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <div class="step-title">Снизь случайность</div>
+              <div class="step-text">Подключи «Креативность и Длина» к мозгу. Установи температуру 0.2 или ниже. Проверь в чате запрос «Принтер не видит бумагу».</div>
+            </div>
+          </div>
+          <button type="button" class="btn-verify-task" onclick="verifyPracticeLevel('lvl5')">🔍 Проверить уровень 5</button>
+          <div class="verify-results-box" id="verifyBox_lvl5"></div>
+          <button type="button" class="btn-restore-task" id="btnRestore_lvl5" onclick="restoreTaskSnapshot('lvl5')" style="display:none;">📂 Загрузить сохранённую схему уровня 5</button>
+        </div>
+
+        <!-- Экзамен -->
         <div class="task-level-panel" id="taskPanel_exam">
           <div class="guide-card">
             <div class="guide-card-head">
