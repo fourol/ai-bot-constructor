@@ -228,6 +228,9 @@ def require_teacher_access(request: Request, key: Optional[str] = None):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    # Keep workstation numbers, but start a new participant for every PC.
+    with get_db() as conn:
+        conn.execute("UPDATE workstations SET user_id = 'ws_' || lower(hex(randomblob(16)))")
     yield
     if http_client is not None:
         await http_client.aclose()
@@ -1422,67 +1425,60 @@ async def run_code_live_ai(payload: RunCodeLiveAiRequest):
     }
 
 
-@app.get("/api/workstation")
-async def get_or_assign_workstation(request: Request, user_id: Optional[str] = None):
+def workstation_address(request: Request, device_id: Optional[str]):
     forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
-    client_ip = forwarded or ((request.client.host if request.client else "") or "unknown")
-    clean_uid = (user_id or "").strip()
+    client_ip = forwarded or (request.client.host if request.client else "unknown")
+    if client_ip in ("127.0.0.1", "::1", "localhost") and device_id:
+        return client_ip, f"local:{device_id.strip()}"
+    return client_ip, f"ip:{client_ip}"
 
-    if client_ip in ("127.0.0.1", "::1", "localhost") and clean_uid:
-        client_key = f"local:{clean_uid}"
-    else:
-        client_key = f"ip:{client_ip}"
 
+@app.get("/api/workstation")
+async def get_or_assign_workstation(request: Request, response: Response, user_id: Optional[str] = None):
+    response.headers["Cache-Control"] = "no-store"
+    client_ip, client_key = workstation_address(request, user_id)
     with get_db() as conn:
         row = conn.execute(
             "SELECT pc_number, pc_name, user_id FROM workstations WHERE client_key = ?",
             (client_key,),
         ).fetchone()
-        if row:
-            return {
-                "pc_number": row["pc_number"],
-                "pc_name": row["pc_name"],
-                "user_id": row["user_id"],
-                "client_ip": client_ip,
-                "locked": True,
-            }
-
-        max_row = conn.execute("SELECT COALESCE(MAX(pc_number), 0) FROM workstations").fetchone()
-        next_num = int(max_row[0]) + 1
-        pc_name = f"ПК-{next_num:02d}"
-
-        assigned_uid = clean_uid
-        if not assigned_uid:
-            assigned_uid = f"ws_{next_num:02d}_{secrets.token_hex(3)}"
-        else:
-            existing_uid = conn.execute(
-                "SELECT 1 FROM workstations WHERE user_id = ?",
-                (assigned_uid,),
+        if not row:
+            # Several tabs may connect to the same new workstation at once.
+            conn.execute("BEGIN IMMEDIATE")
+            created = conn.execute(
+                """INSERT OR IGNORE INTO workstations (client_key, pc_number, pc_name, user_id)
+                   SELECT ?, n, printf('ПК-%02d', n), ?
+                   FROM (SELECT COALESCE(MAX(pc_number), 0) + 1 AS n FROM workstations)""",
+                (client_key, "ws_" + secrets.token_hex(16)),
+            ).rowcount
+            row = conn.execute(
+                "SELECT pc_number, pc_name, user_id FROM workstations WHERE client_key = ?",
+                (client_key,),
             ).fetchone()
-            if existing_uid:
-                assigned_uid = f"ws_{next_num:02d}_{secrets.token_hex(3)}"
+            conn.commit()
+            if created:
+                log_activity("workstation_assigned", user_id=row["user_id"], pc_name=row["pc_name"],
+                             detail=f"Подключено рабочее место {row['pc_name']} ({client_ip})",
+                             meta={"ip": client_ip, "pc_number": row["pc_number"]})
+    return {**dict(row), "client_ip": client_ip, "locked": True}
 
-        conn.execute(
-            "INSERT INTO workstations (client_key, pc_number, pc_name, user_id) VALUES (?, ?, ?, ?)",
-            (client_key, next_num, pc_name, assigned_uid),
-        )
-        conn.commit()
 
-    log_activity(
-        "workstation_assigned",
-        user_id=assigned_uid,
-        pc_name=pc_name,
-        detail=f"Подключено рабочее место {pc_name} ({client_ip})",
-        meta={"ip": client_ip, "pc_number": next_num, "client_key": client_key},
-    )
+class ParticipantChange(BaseModel):
+    user_id: str
+    device_id: str = ""
 
-    return {
-        "pc_number": next_num,
-        "pc_name": pc_name,
-        "user_id": assigned_uid,
-        "client_ip": client_ip,
-        "locked": True,
-    }
+
+@app.post("/api/workstation/new-participant")
+async def new_participant(request: Request, payload: ParticipantChange):
+    _, client_key = workstation_address(request, payload.device_id)
+    with get_db() as conn:
+        changed = conn.execute(
+            "UPDATE workstations SET user_id = ? WHERE client_key = ? AND user_id = ?",
+            ("ws_" + secrets.token_hex(16), client_key, payload.user_id),
+        ).rowcount
+        if not changed:
+            raise HTTPException(status_code=409, detail="Сеанс уже изменился")
+    return {"ok": True}
 
 
 def _extract_progress_counts(progress: Optional[dict]) -> dict:
