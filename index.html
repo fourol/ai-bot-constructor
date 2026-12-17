@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="/static/favicon.png">
   <style>
     :root, [data-theme="light"] {
-      /* КС54 Light: Профессиональная светлая тема по умолчанию */
+      /* КС54 Light: Светлая тема */
       --c-darkest: #ffffff;
       --c-dark: #e2e8f0;
       --c-mid-dark: #cbd5e1;
@@ -4805,7 +4805,7 @@
       </button>
 
       <button type="button" class="btn-theme-toggle" id="btnThemeToggle" onclick="toggleTheme()" title="Переключить тему оформления">
-        <span id="themeToggleIcon">☀️</span> <span id="themeToggleText">Светлая</span>
+        <span id="themeToggleIcon">🌙</span> <span id="themeToggleText">Тёмная</span>
       </button>
       <button type="button" class="btn-tour-header" id="btnTourHeader" onclick="startOnboarding(true)" title="Интерактивное обучение для начинающих">
         🎓 Обучение
@@ -6031,7 +6031,7 @@
     const tempWire = document.getElementById('tempWire');
 
     
-    // --- Theme Management (Светлая тема по умолчанию) ---
+    // --- Theme Management (Тёмная тема по умолчанию) ---
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
 
@@ -6051,7 +6051,7 @@
     }
 
     function toggleTheme() {
-      const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+      const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
       const newTheme = currentTheme === 'light' ? 'dark' : 'light';
       applyTheme(newTheme);
       if (typeof updateWiresSvg === 'function') {
@@ -9198,7 +9198,7 @@
           if (b) b.style.display = 'none';
         }
       } catch(e) {}
-      applyTheme('light');
+      applyTheme('dark');
       setupViewport();
       const loaded = loadSavedWorkflow();
       if (!loaded) {
